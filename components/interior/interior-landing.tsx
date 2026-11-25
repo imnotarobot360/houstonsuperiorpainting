@@ -82,7 +82,7 @@ export function InteriorLanding() {
               </h1>
 
               <p className="text-[15px] leading-snug text-white/85 lg:hidden">
-                Answer 5 quick taps, see your price instantly, no contact info needed.
+                Answer 2 quick questions and see your price range. No contact info needed.
               </p>
               <p className="hidden max-w-xl text-lg leading-relaxed text-white/85 text-pretty lg:block">
                 Answer a few quick questions and get an instant ballpark — then we&apos;ll come measure, walk the rooms

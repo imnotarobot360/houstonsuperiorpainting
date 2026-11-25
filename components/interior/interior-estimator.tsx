@@ -19,7 +19,6 @@ import { formatAttribution, getAttribution } from "@/lib/attribution"
 import { WEB3FORMS_ACCESS_KEY } from "@/lib/quote-submit"
 import { trackEvent, trackFunnelStep, trackLeadCreated } from "@/lib/analytics"
 import { BookingCalendar } from "@/components/booking-calendar"
-import { GoogleRatingBadge } from "@/components/google-rating-badge"
 import {
   INCLUDE_OPTIONS,
   PREP_OPTIONS,
@@ -31,6 +30,7 @@ import {
   sizeQuestionLabel,
   type InteriorAnswers,
 } from "@/lib/interior-estimator"
+import { notifyOfficeOfLead } from "@/lib/lead-notify"
 import { cn } from "@/lib/utils"
 
 /**
@@ -57,7 +57,12 @@ const MAX_PHOTO_MB = 10
 
 type Phase = "questions" | "estimate" | "contact" | "actions" | "photos" | "booking"
 
-const QUESTION_ORDER = ["scope", "size", "includes", "prep", "timeline"] as const
+// Owner brief 2026-11-25: 86 paid clicks, 0 leads with five questions before
+// the price. Only scope + size come before the ballpark now; includes, prep and
+// timeline are optional follow-ups after the lead is captured (FOLLOW-UP below),
+// saved through /api/leads/details. Same answer keys, so leads.answers, the
+// confirmation page and the office email still get them.
+const QUESTION_ORDER = ["scope", "size"] as const
 const TOTAL_QUESTIONS = QUESTION_ORDER.length
 
 interface SelectedPhoto {
@@ -87,7 +92,7 @@ export function InteriorEstimator() {
       firstRender.current = false
       return
     }
-    // Owner brief 2026-11-22: keep "Step X of 5" and the progress bar in view —
+    // Owner brief 2026-11-22: keep "Step X of 2" and the progress bar in view —
     // the card's top lands ~80px below the viewport top (under the sticky
     // header). The ref was never attached before, so this was a no-op.
     const node = rootRef.current
@@ -196,9 +201,51 @@ export function InteriorEstimator() {
     })
   }
 
-  function continueIncludes() {
-    completeStep("includes", (answers.includes ?? []).join(", ") || "—")
-    setQStep(3)
+  // ── Optional follow-up (after the lead) ─────────────────────────────────────
+  const [detailsState, setDetailsState] = useState<"idle" | "saving" | "saved" | "error">("idle")
+
+  function setFollowUp(key: "prep" | "timeline", value: string) {
+    setAnswers((prev) => ({ ...prev, [key]: value || undefined }))
+  }
+
+  async function saveFollowUp() {
+    if (!publicToken || detailsState === "saving") return
+    const includes = (answers.includes ?? []).join(", ")
+    const added: Record<string, string> = {}
+    if (includes) added.includes = includes
+    if (answers.prep) added.prep = answers.prep
+    if (answers.timeline) added.timeline = answers.timeline
+    if (!Object.keys(added).length) return
+
+    setDetailsState("saving")
+    try {
+      const res = await fetch("/api/leads/details", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ publicToken, answers: added }),
+      })
+      const data = (await res.json()) as { ok?: boolean }
+      if (!res.ok || !data.ok) throw new Error("save failed")
+      setDetailsState("saved")
+      for (const [step, value] of Object.entries(added)) completeStep(step, value)
+      // The first office email went out at submit; send the added details too.
+      void notifyOfficeOfLead({
+        publicToken,
+        subject: `Interior lead details added — ${contact.firstName}`,
+        name: contact.firstName,
+        phone: contact.phone,
+        email: contact.email || undefined,
+        fields: {
+          service_requested: "Interior Painting",
+          include: added.includes,
+          prep_level: added.prep,
+          timeline: added.timeline,
+          lead_source: "interior_estimate_funnel_details",
+        },
+      })
+    } catch {
+      setDetailsState("error")
+    }
   }
 
   /** Advance from a single-select question to the next screen. */
@@ -332,12 +379,15 @@ export function InteriorEstimator() {
       body.set("service", SERVICE)
       body.set(
         "answers",
+        // Only what was answered: includes, prep and timeline are asked after
+        // the lead is saved, and an empty string would show as a blank row on
+        // the confirmation page.
         JSON.stringify({
           scope: answers.scope ?? "",
           size: answers.size ?? "",
-          includes: answers.includes ?? [],
-          prep: answers.prep ?? "",
-          timeline: answers.timeline ?? "",
+          ...(answers.includes?.length ? { includes: answers.includes } : {}),
+          ...(answers.prep ? { prep: answers.prep } : {}),
+          ...(answers.timeline ? { timeline: answers.timeline } : {}),
         }),
       )
       body.set("name", contact.firstName)
@@ -387,7 +437,7 @@ export function InteriorEstimator() {
       {/* Phones: the separate intro card is hidden (it repeated the H1), so its
           microline lives here. */}
       {phase === "questions" && qStep === 0 && (
-        <p className="mb-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-medium text-foreground lg:hidden">
+        <p className="mb-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-medium text-foreground lg:hidden">
           <span>About 60 seconds</span>
           <span aria-hidden="true" className="text-muted-foreground">
             &middot;
@@ -400,7 +450,7 @@ export function InteriorEstimator() {
         </p>
       )}
       {showProgress && (
-        <div className="mb-6 flex flex-col gap-2">
+        <div className="mb-4 flex flex-col gap-2 sm:mb-6">
           <div className="flex items-center justify-between text-xs font-medium uppercase tracking-widest text-muted-foreground">
             <span>
               Step {qStep + 1} of {TOTAL_QUESTIONS}
@@ -418,12 +468,24 @@ export function InteriorEstimator() {
 
       {/* ── Questions ──────────────────────────────────────────────────────── */}
       {phase === "questions" && qStep === 0 && (
-        <SingleSelect
-          heading="What would you like painted?"
-          options={[...SCOPE_OPTIONS]}
-          value={answers.scope}
-          onSelect={(o) => answerAndAdvance("scope", o)}
-        />
+        <div className="flex flex-col gap-4">
+          <SingleSelect
+            heading="What would you like painted?"
+            options={[...SCOPE_OPTIONS]}
+            value={answers.scope}
+            onSelect={(o) => answerAndAdvance("scope", o)}
+          />
+          {/* Tracked by the delegated tel: handler in GoogleAnalytics. */}
+          <a
+            href={PHONE_HREF}
+            data-contact-location="interior_funnel_q1"
+            data-contact-service={SERVICE}
+            className="inline-flex items-center justify-center gap-2 text-sm font-semibold text-foreground underline underline-offset-4 hover:text-primary"
+          >
+            <Phone className="size-4" aria-hidden="true" />
+            Prefer to talk? Call {BUSINESS.phone}
+          </a>
+        </div>
       )}
 
       {phase === "questions" && qStep === 1 && (
@@ -433,67 +495,6 @@ export function InteriorEstimator() {
           options={sizeOptions.map((o) => o.label)}
           value={answers.size}
           onSelect={(o) => answerAndAdvance("size", o)}
-        />
-      )}
-
-      {phase === "questions" && qStep === 2 && (
-        <div className="flex flex-col gap-6">
-          <div className="flex flex-col gap-1.5">
-            <h2 className="font-serif text-2xl leading-tight text-foreground text-balance">
-              What should we include?
-            </h2>
-            <p className="text-sm leading-relaxed text-muted-foreground text-pretty">
-              Select all that apply — this is what changes the price the most.
-            </p>
-          </div>
-          <div className="flex flex-col gap-2.5">
-            {INCLUDE_OPTIONS.map((option) => {
-              const selected = (answers.includes ?? []).includes(option)
-              return (
-                <button
-                  key={option}
-                  type="button"
-                  aria-pressed={selected}
-                  onClick={() => toggleInclude(option)}
-                  className={cn(
-                    "flex items-center justify-between gap-3 rounded-xl border px-4 py-3.5 text-left text-base transition-colors",
-                    "hover:border-primary hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                    selected ? "border-primary bg-primary/10 text-foreground" : "border-border text-foreground",
-                  )}
-                >
-                  <span className="text-pretty">{option}</span>
-                  {selected && <Check className="size-4 shrink-0 text-primary" aria-hidden="true" />}
-                </button>
-              )
-            })}
-          </div>
-          <button
-            type="button"
-            disabled={(answers.includes ?? []).length === 0}
-            onClick={continueIncludes}
-            className="rounded-xl bg-secondary px-5 py-3.5 text-base font-semibold text-secondary-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            Continue
-          </button>
-        </div>
-      )}
-
-      {phase === "questions" && qStep === 3 && (
-        <SingleSelect
-          heading="How much prep does your home need?"
-          hint="Prep is the difference between a coat that lasts and one that peels — so it drives the price."
-          options={[...PREP_OPTIONS]}
-          value={answers.prep}
-          onSelect={(o) => answerAndAdvance("prep", o)}
-        />
-      )}
-
-      {phase === "questions" && qStep === 4 && (
-        <SingleSelect
-          heading="When would you like to start?"
-          options={[...TIMELINE_OPTIONS]}
-          value={answers.timeline}
-          onSelect={(o) => answerAndAdvance("timeline", o)}
         />
       )}
 
@@ -534,8 +535,9 @@ export function InteriorEstimator() {
           <p className="flex items-start gap-2 text-sm leading-relaxed text-muted-foreground text-pretty">
             <Info className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden="true" />
             <span>
-              This is a ballpark based on typical Houston-area interior projects. Your exact, written line-item price is
-              confirmed free on-site — never a lump sum.
+              This is a ballpark based on typical Houston-area interior projects.
+              {range && " The range is wide because it covers walls only up to walls, ceilings and trim."} Your exact,
+              written line-item price is confirmed free on-site — never a lump sum.
             </span>
           </p>
 
@@ -560,7 +562,6 @@ export function InteriorEstimator() {
             if (canAdvanceContact && !submitting) void submitLead()
           }}
         >
-          <GoogleRatingBadge className="self-start" />
           <div className="flex flex-col gap-1.5">
             <h2 className="font-serif text-2xl leading-tight text-foreground text-balance">
               Where should we send your estimate?
@@ -619,7 +620,7 @@ export function InteriorEstimator() {
             <div className="flex flex-col gap-4 sm:flex-row">
               <div className="flex flex-col gap-1.5 sm:w-36">
                 <label htmlFor="ie-zip" className="text-sm font-medium text-foreground">
-                  ZIP code
+                  ZIP code <span className="font-normal text-muted-foreground">(optional)</span>
                 </label>
                 <input
                   id="ie-zip"
@@ -742,6 +743,101 @@ export function InteriorEstimator() {
                 <span className="text-sm text-muted-foreground">{BUSINESS.phone}</span>
               </span>
             </a>
+          </div>
+
+          {/* ── Optional follow-up questions (moved here from before the price) ── */}
+          <div className="flex flex-col gap-4 rounded-xl border border-border bg-muted/30 p-4">
+            <div className="flex flex-col gap-1">
+              <h3 className="font-serif text-lg leading-tight text-foreground">
+                Optional: help us tighten your price
+              </h3>
+              <p className="text-sm leading-relaxed text-muted-foreground text-pretty">
+                Three quick answers so we arrive already briefed. Skip any of them.
+              </p>
+            </div>
+
+            {detailsState === "saved" ? (
+              <p className="flex items-center gap-2 text-sm font-semibold text-foreground" role="status">
+                <Check className="size-4 text-primary" aria-hidden="true" />
+                Added to your request. Thank you!
+              </p>
+            ) : (
+              <>
+                <fieldset className="flex flex-col gap-2">
+                  <legend className="mb-1 text-sm font-medium text-foreground">What should we include?</legend>
+                  <div className="flex flex-wrap gap-2">
+                    {INCLUDE_OPTIONS.map((option) => {
+                      const selected = (answers.includes ?? []).includes(option)
+                      return (
+                        <button
+                          key={option}
+                          type="button"
+                          aria-pressed={selected}
+                          onClick={() => toggleInclude(option)}
+                          className={cn(
+                            "rounded-full border px-3 py-1.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                            selected ? "border-primary bg-primary/10 text-foreground" : "border-border text-foreground hover:border-primary",
+                          )}
+                        >
+                          {option}
+                        </button>
+                      )
+                    })}
+                  </div>
+                </fieldset>
+
+                <label className="flex flex-col gap-1.5 text-sm font-medium text-foreground">
+                  How much prep does your home need?
+                  <select
+                    value={answers.prep ?? ""}
+                    onChange={(e) => setFollowUp("prep", e.target.value)}
+                    className="rounded-xl border border-border bg-background px-3 py-2.5 text-base text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <option value="">Choose…</option>
+                    {PREP_OPTIONS.map((o) => (
+                      <option key={o} value={o}>
+                        {o}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <label className="flex flex-col gap-1.5 text-sm font-medium text-foreground">
+                  When would you like to start?
+                  <select
+                    value={answers.timeline ?? ""}
+                    onChange={(e) => setFollowUp("timeline", e.target.value)}
+                    className="rounded-xl border border-border bg-background px-3 py-2.5 text-base text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <option value="">Choose…</option>
+                    {TIMELINE_OPTIONS.map((o) => (
+                      <option key={o} value={o}>
+                        {o}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                {detailsState === "error" && (
+                  <p role="alert" className="text-sm text-destructive">
+                    We couldn&apos;t save that. Your request is still in. You can mention it when we call.
+                  </p>
+                )}
+
+                <button
+                  type="button"
+                  onClick={saveFollowUp}
+                  disabled={
+                    detailsState === "saving" ||
+                    (!(answers.includes ?? []).length && !answers.prep && !answers.timeline)
+                  }
+                  className="flex items-center justify-center gap-2 rounded-xl border border-primary px-5 py-3 text-sm font-semibold text-primary transition-colors hover:bg-primary/5 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {detailsState === "saving" && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
+                  {detailsState === "saving" ? "Saving…" : "Add these details"}
+                </button>
+              </>
+            )}
           </div>
 
           {publicToken && (
@@ -959,12 +1055,12 @@ function SingleSelect({
   onSelect: (option: string) => void
 }) {
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-3 sm:gap-6">
       <div className="flex flex-col gap-1.5">
-        <h2 className="font-serif text-2xl leading-tight text-foreground text-balance">{heading}</h2>
+        <h2 className="font-serif text-xl leading-tight text-foreground sm:text-2xl sm:text-balance">{heading}</h2>
         {hint && <p className="text-sm leading-relaxed text-muted-foreground text-pretty">{hint}</p>}
       </div>
-      <div className="flex flex-col gap-2.5">
+      <div className="flex flex-col gap-2 sm:gap-2.5">
         {options.map((option) => {
           const selected = value === option
           return (
@@ -973,7 +1069,7 @@ function SingleSelect({
               type="button"
               onClick={() => onSelect(option)}
               className={cn(
-                "flex items-center justify-between gap-3 rounded-xl border px-4 py-3.5 text-left text-base transition-colors",
+                "flex min-h-11 items-center justify-between gap-3 rounded-xl border px-4 py-2.5 text-left text-base transition-colors sm:py-3.5",
                 "hover:border-primary hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                 selected ? "border-primary bg-primary/10 text-foreground" : "border-border text-foreground",
               )}

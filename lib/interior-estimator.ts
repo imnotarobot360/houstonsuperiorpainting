@@ -143,16 +143,31 @@ function conditionIdFromAnswers(answers: InteriorAnswers): string {
 export function computeInteriorRange(answers: InteriorAnswers): Range | null {
   if (answers.scope === "Something else") return null
 
-  const option = scopeIdFromIncludes(answers.includes)
   const condition = conditionIdFromAnswers(answers)
 
-  if (answers.scope && WHOLE_HOME_SCOPES.has(answers.scope)) {
-    const home = HOME_SIZE_OPTIONS.find((o) => o.label === answers.size)
-    return home ? calculateEstimate({ service: "interior", sqft: home.sqft, option, condition }) : null
+  // Two-question funnel (owner brief 2026-11-25): the ballpark is shown after
+  // scope + size only; "what to include" is asked after the lead is captured.
+  // Until it is answered the range spans the cheapest and fullest finish scope
+  // in lib/estimate-pricing.ts (walls only → walls, ceilings & trim; "Walls &
+  // trim only" stays at its own rate) instead of guessing one. Prep unanswered
+  // already defaults to "fair" above. No new prices: same tables, wider range.
+  const answeredIncludes = answers.includes !== undefined
+  const lowOption = answeredIncludes ? scopeIdFromIncludes(answers.includes) : answers.scope === "Walls & trim only" ? "walls-trim" : "walls"
+  const highOption = answeredIncludes ? lowOption : answers.scope === "Walls & trim only" ? "walls-trim" : "full"
+
+  const price = (option: string): Range | null => {
+    if (answers.scope && WHOLE_HOME_SCOPES.has(answers.scope)) {
+      const home = HOME_SIZE_OPTIONS.find((o) => o.label === answers.size)
+      return home ? calculateEstimate({ service: "interior", sqft: home.sqft, option, condition }) : null
+    }
+    const rooms = ROOM_SIZE_OPTIONS.find((o) => o.label === answers.size)
+    return rooms ? roomsEstimate(rooms.rooms, option, condition) : null
   }
 
-  const rooms = ROOM_SIZE_OPTIONS.find((o) => o.label === answers.size)
-  return rooms ? roomsEstimate(rooms.rooms, option, condition) : null
+  const low = price(lowOption)
+  const high = price(highOption)
+  if (!low || !high) return null
+  return { low: Math.min(low.low, high.low), high: Math.max(low.high, high.high) }
 }
 
 export function formatInteriorRange(range: Range): string {
