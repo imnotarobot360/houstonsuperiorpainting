@@ -351,6 +351,9 @@ export const BUSINESS = {
   // Moore Preferred Painting Contractor designation"; never present it as a
   // certification of every project, a product warranty, an endorsement of every
   // service, or proof of being better than competitors. Never "partner".
+  // 2026-11-30 (owner, after the AI-visibility audit): the designation is NOT
+  // stated anywhere (visible copy, alt text, llms files) until the written proof
+  // is published on a visible page; machine-only claims read as hidden text.
   paintPartners: ["Sherwin-Williams", "Benjamin Moore", "Farrow & Ball"],
 
   // Cabinet, trim and door coatings. Owner 2026-10-14 (reverses the Oct 12

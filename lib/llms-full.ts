@@ -25,7 +25,7 @@ const FINANCING =
   "Financing options may be available through a third-party provider. Availability, approval, loan amount, APR and repayment terms depend on the applicant and provider. Ask for current terms during your estimate."
 
 const DESIGNATIONS =
-  "Houston Superior Painting is formally recognized as a preferred painting contractor by Sherwin-Williams and Benjamin Moore. We use their professional paint systems for interior and exterior painting. The selected product line, color, sheen and number of coats are identified in the written estimate."
+  "Houston Superior Painting uses Sherwin-Williams and Benjamin Moore professional paint systems for interior and exterior painting. The selected product line, color, sheen and number of coats are identified in the written estimate."
 
 const offices = BUSINESS.locations
   .map((o) => `- ${o.label}: ${publicAddressLine(o) ?? servingLine(o)} — ${SITE}/${o.pageSlug}`)
