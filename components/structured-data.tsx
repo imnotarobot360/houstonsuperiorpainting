@@ -64,7 +64,6 @@ const OFFICE_HOURS = [
 const SAME_AS = [
   BUSINESS.social.googleMaps,
   BUSINESS.social.facebook,
-  BUSINESS.social.instagram,
   BUSINESS.social.bbb,
 ]
 

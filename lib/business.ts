@@ -22,7 +22,9 @@ export function isVerifiedOffice(l: { locationType: LocationType }): boolean {
 export const BUSINESS = {
   // ─── Brand ─────────────────────────────────────────────
   name: "Houston Superior Painting",
-  legalName: "Houston Superior Painting LLC",
+  // Registered entity per the Texas Comptroller search (checked 2026-11-30):
+  // Houston Superior Groups LLC. No "Houston Superior Painting LLC" is on file.
+  legalName: "Houston Superior Groups LLC",
   slogan: "Old-School Preparation. Premium Long-Lasting Results.",
   founded: 2019,
   url: "https://houstonsuperiorpainting.com",
@@ -407,8 +409,11 @@ export const BUSINESS = {
     // The listing this pointed to (place 0x1c94ce195628f7bf) no longer exists on Google
     // (checked 2026-10-10). Now the Katy profile, which holds most of the reviews.
     googleMaps: "https://maps.app.goo.gl/zcUY9dT1KYdoPmiy6",
-    facebook: "https://www.facebook.com/houstonsuperiorpainting",
-    instagram: "https://www.instagram.com/houstonsuperiorpainting",
+    // facebook.com/houstonsuperiorpainting does not open (checked 2026-11-30).
+    // This is the live page (1.2K followers) by its numeric id.
+    facebook: "https://www.facebook.com/profile.php?id=100063496033587",
+    // Instagram removed 2026-11-30: instagram.com/houstonsuperiorpainting shows
+    // "Profile isn't available". Re-add once the owner confirms the handle.
     // Yelp removed 2026-10-07: the listing could not be confirmed (yelp.com
     // blocks automated checks). Re-add only after confirming it is ours.
     // BBB: the old URL (no -0915-90077903 suffix) 404s. This is a directory

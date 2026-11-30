@@ -1,7 +1,7 @@
 import { Fragment } from "react"
 import Link from "next/link"
 import Image from "next/image"
-import { Phone, Mail, MapPin, Facebook, Instagram } from "lucide-react"
+import { Phone, Mail, MapPin, Facebook } from "lucide-react"
 import {
   BUSINESS,
   PHONE_HREF,
@@ -56,22 +56,13 @@ export function Footer() {
             </p>
             <div className="flex items-center gap-4 pt-2">
               <a 
-                href="https://www.facebook.com/houstonsuperiorpainting" 
+                href={BUSINESS.social.facebook}
                 target="_blank" 
                 rel="noopener noreferrer"
                 className="text-background/70 hover:text-background transition-colors"
                 aria-label="Facebook"
               >
                 <Facebook className="h-5 w-5" />
-              </a>
-              <a 
-                href="https://www.instagram.com/houstonsuperiorpainting/" 
-                target="_blank" 
-                rel="noopener noreferrer"
-                className="text-background/70 hover:text-background transition-colors"
-                aria-label="Instagram"
-              >
-                <Instagram className="h-5 w-5" />
               </a>
             </div>
           </div>

@@ -110,7 +110,7 @@ export default function TermsAndConditionsPage() {
 
             <h2>Insurance and Registration</h2>
             <p>
-              Houston Superior Painting LLC is a registered Texas business that maintains business insurance. Current proof of insurance is available upon request. The State of Texas does not issue an occupational license for residential painting contractors, and we make no claim to hold one.
+              Houston Superior Painting is operated by Houston Superior Groups LLC, a registered Texas business that maintains business insurance. Current proof of insurance is available upon request. The State of Texas does not issue an occupational license for residential painting contractors, and we make no claim to hold one.
             </p>
 
             <h2>Limitation of Liability</h2>
