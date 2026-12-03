@@ -51,7 +51,9 @@ const DATA: OfficeCityPageData = {
     <>
       Products are named in the estimate: Sherwin-Williams Duration or Emerald outside, Benjamin Moore inside, and Benjamin
       Moore Command or Sherwin-Williams Emerald Urethane on cabinets, like the{" "}
-      <Link href="/projects/cypress-two-tone-kitchen-cabinets">two-tone kitchen we refinished in Cypress</Link>.
+      <Link href="/projects/cypress-two-tone-kitchen-cabinets">two-tone kitchen we refinished in Cypress</Link>. See{" "}
+      <Link href="/cabinet-refinishing-cypress-bridgeland">cabinet refinishing in Cypress</Link> for the process and
+      more Cypress kitchens.
     </>
   ),
   pricesNote: (

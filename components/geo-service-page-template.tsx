@@ -1,3 +1,4 @@
+import Image from "next/image"
 import Link from "next/link"
 import { Header } from "@/components/header"
 import { Footer } from "@/components/footer"
@@ -143,6 +144,18 @@ interface GeoServicePageProps {
   // Warranty info
   warrantyYears: number
   warrantyType: string
+
+  // ── Optional (owner brief 2026-12-03, Cypress cabinet page) ──────────────
+  /** Replaces the generated Quick Answer. Plain text. */
+  quickAnswer?: string
+  /** No price range, no Offer schema, no cost-guide link on this page. */
+  hidePricing?: boolean
+  /** Primary CTA goes to the online scheduler instead of the request form. */
+  bookingHref?: string
+  /** Show each nearby project's photo on its card. */
+  projectPhotos?: boolean
+  /** Extra page-specific sections, rendered after the intro. */
+  children?: React.ReactNode
 }
 
 export function GeoServicePageTemplate({
@@ -162,11 +175,16 @@ export function GeoServicePageTemplate({
   relatedPages,
   warrantyYears,
   warrantyType,
+  quickAnswer: quickAnswerOverride,
+  hidePricing = false,
+  bookingHref,
+  projectPhotos = false,
+  children,
 }: GeoServicePageProps) {
   // Some pages pass "Sugar Land, TX"; never print "Sugar Land, TX, TX".
   const place = zone.replace(/,\s*TX$/i, "")
   const serviceHub = SERVICE_HUB[serviceSlug] ?? `/${serviceSlug}-houston-tx`
-  const pricing = PRICING[serviceSlug]
+  const pricing = hidePricing ? undefined : PRICING[serviceSlug]
   const priceMinMax = pricing ? parseRange(pricing.range) : undefined
   const shownTestimonials = testimonials.filter((t) => t.verified)
   // Area-specific notes and FAQs (data/area-notes.ts); local questions go first.
@@ -189,6 +207,7 @@ export function GeoServicePageTemplate({
     .filter((a): a is (typeof SERVICE_AREAS)[number] => Boolean(a))
 
   const quickAnswer =
+    quickAnswerOverride ??
     `${BUSINESS.name} provides ${service.toLowerCase()} in ${place}, TX, from our Greater Houston crews. ` +
     (pricing ? `Published pricing: ${pricing.range} (${pricing.basis.split(".")[0].toLowerCase()}). ` : "") +
     `${BUSINESS.paymentPolicy.sentence} ` +
@@ -246,7 +265,7 @@ export function GeoServicePageTemplate({
 
   // Each line is a fact stored in lib/business.ts.
   const trustSignals = [
-    `Insured: current proof of insurance available upon request`,
+    BUSINESS.insurance.short,
     `${warrantyYears}-year written ${warrantyType.toLowerCase()} warranty`,
     `${BUSINESS.paymentPolicy.short}: ${BUSINESS.paymentPolicy.badgeSubtitle.toLowerCase()}`,
     `${BUSINESS.paintPartners.join(" & ")} products`,
@@ -291,7 +310,7 @@ export function GeoServicePageTemplate({
               <div className="flex flex-wrap gap-4 mb-8 text-sm">
                 <span className="flex items-center gap-2">
                   <Shield className="h-4 w-4" aria-hidden="true" />
-                  Insured
+                  Insured &amp; Bonded
                 </span>
                 <span className="flex items-center gap-2">
                   <Clock className="h-4 w-4" aria-hidden="true" />
@@ -306,7 +325,13 @@ export function GeoServicePageTemplate({
               {/* CTAs */}
               <div className="flex flex-col sm:flex-row gap-4">
                 <Button size="lg" className="bg-secondary hover:bg-secondary/90 text-secondary-foreground font-semibold" asChild>
-                  <Link href={ESTIMATE_HREF}>Request My Free Estimate</Link>
+                  {bookingHref ? (
+                    <a href={bookingHref} target="_blank" rel="noopener noreferrer">
+                      Book a Free Onsite Estimate
+                    </a>
+                  ) : (
+                    <Link href={ESTIMATE_HREF}>Request My Free Estimate</Link>
+                  )}
                 </Button>
                 <Button size="lg" variant="outline" className="border-primary-foreground !bg-transparent !text-primary-foreground hover:!bg-primary-foreground hover:!text-primary" asChild>
                   <a href={PHONE_HREF} className="flex items-center gap-2">
@@ -352,6 +377,8 @@ export function GeoServicePageTemplate({
             </div>
           </div>
         </section>
+
+        {children}
 
         {/* Area-specific planning notes (data/area-notes.ts) */}
         {notes && (
@@ -430,6 +457,16 @@ export function GeoServicePageTemplate({
                       href={`/projects/${p.slug}`}
                       className="block rounded-lg border bg-background p-5 hover:border-primary transition-colors"
                     >
+                      {projectPhotos && (
+                        <Image
+                          src={p.afterImage}
+                          alt={p.afterAlt}
+                          width={1200}
+                          height={800}
+                          sizes="(min-width: 768px) 720px, 100vw"
+                          className="mb-4 aspect-[3/2] w-full rounded-md object-cover"
+                        />
+                      )}
                       <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                         {p.neighborhood} · {p.service}
                       </p>
@@ -469,7 +506,9 @@ export function GeoServicePageTemplate({
         <section className="py-16">
           <div className="container mx-auto px-4 sm:px-6 lg:px-8">
             <div className="max-w-3xl mx-auto">
-              <h2 className="font-display text-3xl md:text-4xl font-bold mb-6">Pricing for {service} in {place}</h2>
+              <h2 className="font-display text-3xl md:text-4xl font-bold mb-6">
+                {hidePricing ? `Free Onsite Estimates for ${service} in ${place}` : `Pricing for ${service} in ${place}`}
+              </h2>
               <Card className="bg-muted/50">
                 <CardContent className="pt-6">
                   {pricing ? (
@@ -478,19 +517,33 @@ export function GeoServicePageTemplate({
                       <p className="text-sm text-muted-foreground mb-4">{pricing.basis}</p>
                     </>
                   ) : (
-                    <p className="text-xl font-semibold text-primary mb-4">Priced after an on-site look</p>
+                    <p className="text-xl font-semibold text-primary mb-4">
+                      {hidePricing ? "Written estimate after a free onsite visit" : "Priced after an on-site look"}
+                    </p>
                   )}
                   <p className="text-muted-foreground leading-relaxed mb-6">{priceDetails}</p>
                   <div className="flex flex-col sm:flex-row gap-4 sm:items-center">
                     <Button asChild>
-                      <Link href={ESTIMATE_HREF}>Request My Free Estimate</Link>
+                      {bookingHref ? (
+                        <a href={bookingHref} target="_blank" rel="noopener noreferrer">
+                          Book a Free Onsite Estimate
+                        </a>
+                      ) : (
+                        <Link href={ESTIMATE_HREF}>Request My Free Estimate</Link>
+                      )}
                     </Button>
-                    <Link
-                      href={pricing?.guide.href ?? "/houston-painting-cost-guide"}
-                      className="text-sm text-primary underline underline-offset-4"
-                    >
-                      {pricing?.guide.label ?? "Houston painting cost guide"}
-                    </Link>
+                    {hidePricing ? (
+                      <a href={PHONE_HREF} className="text-sm text-primary underline underline-offset-4">
+                        Or call {BUSINESS.phone}
+                      </a>
+                    ) : (
+                      <Link
+                        href={pricing?.guide.href ?? "/houston-painting-cost-guide"}
+                        className="text-sm text-primary underline underline-offset-4"
+                      >
+                        {pricing?.guide.label ?? "Houston painting cost guide"}
+                      </Link>
+                    )}
                   </div>
                 </CardContent>
               </Card>
@@ -542,7 +595,13 @@ export function GeoServicePageTemplate({
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
               <Button size="lg" variant="outline" className="bg-background text-foreground hover:bg-background/90" asChild>
-                <Link href={ESTIMATE_HREF}>Request My Free Estimate</Link>
+                {bookingHref ? (
+                  <a href={bookingHref} target="_blank" rel="noopener noreferrer">
+                    Book a Free Onsite Estimate
+                  </a>
+                ) : (
+                  <Link href={ESTIMATE_HREF}>Request My Free Estimate</Link>
+                )}
               </Button>
               <Button size="lg" variant="outline" className="border-secondary-foreground !bg-transparent !text-secondary-foreground hover:!bg-secondary-foreground hover:!text-secondary" asChild>
                 <a href={PHONE_HREF} className="flex items-center gap-2">

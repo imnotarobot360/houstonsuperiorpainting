@@ -71,11 +71,11 @@ const faqs = [
   },
   {
     q: "Are you insured in Texas?",
-    a: "Texas does not license painters. We maintain business insurance. Current proof of insurance is available upon request, and when required, approved customers may receive a certificate of insurance according to the project requirements.",
+    a: `${BUSINESS.insurance.licenseNote} ${BUSINESS.insurance.sentence}`,
   },
   {
     q: "What does the 5-year warranty cover?",
-    a: "Peeling, blistering, and flaking caused by our workmanship. It does not cover damage from water intrusion, settling, or surfaces you asked us not to prep.",
+    a: `${BUSINESS.warranty.summary} It is for workmanship issues such as peeling or flaking caused by how our crew prepared or applied the finish. It generally does not cover impact damage, moisture intrusion or leaks, or coating product defects. ${BUSINESS.warranty.controlsNote}`,
   },
   {
     q: "How does payment work?",
@@ -191,6 +191,7 @@ export default function CabinetRefinishingPage() {
         { label: "Exterior house painting in Houston", href: "/exterior-painting-houston-tx" },
         { label: "Project: white and navy kitchen cabinets in Katy", href: "/projects/katy-white-navy-kitchen-cabinets" },
         { label: "Project: two-tone kitchen cabinets in Cypress", href: "/projects/cypress-two-tone-kitchen-cabinets" },
+        { label: "Cabinet refinishing in Cypress and Bridgeland", href: "/cabinet-refinishing-cypress-bridgeland" },
         { label: "Try cabinet colors on your photo (color visualizer)", href: "/color-visualizer" },
         { label: "Primer or two coats of paint? (why cabinets need a bonding primer)", href: "/blog/primer-vs-two-coats-paint-houston" },
       ]}
