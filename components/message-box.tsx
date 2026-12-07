@@ -27,7 +27,70 @@ import { useOverlapsContent } from "@/lib/use-overlaps-content"
 
 const FORM_LOCATION = "message_box"
 
-export function MessageBox() {
+// Spanish copy for /es (owner 2026-12-06). Stored values (service, answers) stay
+// English so the office reads one vocabulary.
+const COPY = {
+  en: {
+    launcher: "Message us",
+    title: "How can we help?",
+    titleDone: "Message received",
+    close: "Close message box",
+    intro: "Tell us about your project and we'll follow up.",
+    name: "Name",
+    phone: "Phone",
+    zip: "Project ZIP",
+    service: "Service",
+    choose: "Choose a service",
+    message: "How can we help?",
+    send: "Send message",
+    sending: "Sending…",
+    thanks: "Thanks! We received your message and will follow up.",
+    book: "Book a free on-site estimate",
+    call: "Call",
+    errName: "Please enter your name.",
+    errPhone: "Please enter a valid 10-digit phone number.",
+    errZip: "Please enter your 5-digit ZIP code.",
+    errService: "Please choose a service.",
+    errMessage: "Please tell us a little about your project.",
+    errSend: "We couldn't send that. Please call us or try again.",
+    services: {} as Record<string, string>,
+  },
+  es: {
+    launcher: "Envíenos un mensaje",
+    title: "¿Cómo podemos ayudarle?",
+    titleDone: "Mensaje recibido",
+    close: "Cerrar",
+    intro: "Cuéntenos sobre su proyecto y nos comunicaremos con usted.",
+    name: "Nombre",
+    phone: "Teléfono",
+    zip: "Código postal",
+    service: "Servicio",
+    choose: "Elija un servicio",
+    message: "¿Cómo podemos ayudarle?",
+    send: "Enviar mensaje",
+    sending: "Enviando…",
+    thanks: "¡Gracias! Recibimos su mensaje y nos comunicaremos con usted.",
+    book: "Reservar un estimado gratis en persona",
+    call: "Llamar al",
+    errName: "Escriba su nombre.",
+    errPhone: "Escriba un número de teléfono válido de 10 dígitos.",
+    errZip: "Escriba su código postal de 5 dígitos.",
+    errService: "Elija un servicio.",
+    errMessage: "Cuéntenos un poco sobre su proyecto.",
+    errSend: "No pudimos enviarlo. Llámenos o inténtelo de nuevo.",
+    services: {
+      "Interior painting": "Pintura interior",
+      "Exterior painting": "Pintura exterior",
+      "Cabinet refinishing": "Pintura de gabinetes",
+      "Drywall or texture": "Drywall o textura",
+      "Limewash or brick painting": "Limewash o pintura de ladrillo",
+      Other: "Otro",
+    } as Record<string, string>,
+  },
+}
+
+export function MessageBox({ lang = "en" }: { lang?: "en" | "es" }) {
+  const t = COPY[lang]
   const focusedRoute = useHidesInterruptions()
   const yieldToContent = useFloatingShouldYield()
   const launcherRef = useRef<HTMLButtonElement>(null)
@@ -84,33 +147,34 @@ export function MessageBox() {
     e.preventDefault()
     if (submitting) return
     setError(null)
-    if (name.trim().length < 2) return setError("Please enter your name.")
-    if (!isValidUsPhone(phone)) return setError("Please enter a valid 10-digit phone number.")
-    if (!/^\d{5}$/.test(zip.trim())) return setError("Please enter your 5-digit ZIP code.")
-    if (!service) return setError("Please choose a service.")
-    if (!message.trim()) return setError("Please tell us a little about your project.")
+    if (name.trim().length < 2) return setError(t.errName)
+    if (!isValidUsPhone(phone)) return setError(t.errPhone)
+    if (!/^\d{5}$/.test(zip.trim())) return setError(t.errZip)
+    if (!service) return setError(t.errService)
+    if (!message.trim()) return setError(t.errMessage)
 
     setSubmitting(true)
     try {
       const body = new FormData()
       body.set("service", "message")
+      body.set("lang", lang)
       body.set("name", name.trim())
       body.set("phone", phone)
       body.set("email", "")
       body.set("zip", zip.trim())
       body.set("smsConsent", String(smsConsent))
       body.set("website", hp)
-      body.set("answers", JSON.stringify({ serviceRequested: service, message: message.trim().slice(0, 2000) }))
+      body.set("answers", JSON.stringify({ serviceRequested: service, message: message.trim().slice(0, 2000), ...(lang === "es" ? { language: "Spanish" } : {}) }))
       body.set("attribution", JSON.stringify({ ...getAttribution(), formLocation: FORM_LOCATION }))
       const res = await fetch("/api/leads", { method: "POST", body })
       const data = (await res.json()) as { ok?: boolean; publicToken?: string | null; error?: string }
-      if (!res.ok || !data.ok) throw new Error(data.error || "We couldn't send that. Please call us or try again.")
+      if (!res.ok || !data.ok) throw new Error(lang === "es" ? t.errSend : data.error || t.errSend)
       setDone(true)
       if (!data.publicToken) return // Honeypot tripped: show success, store and track nothing.
 
       void notifyOfficeOfLead({
         publicToken: data.publicToken,
-        subject: `New Website Message: ${service}`,
+        subject: `New Website Message: ${service}${lang === "es" ? " (SPANISH)" : ""}`,
         name: name.trim(),
         phone,
         fields: {
@@ -119,6 +183,7 @@ export function MessageBox() {
           message: message.trim(),
           form_location: FORM_LOCATION,
           sms_consent: smsConsent ? "Yes" : "No",
+          preferred_language: lang === "es" ? "Spanish" : undefined,
         },
       })
       void trackLeadCreated({
@@ -128,7 +193,7 @@ export function MessageBox() {
         gaParams: { service: "message", project_type: service, form_location: FORM_LOCATION, value: 1 },
       })
     } catch (err) {
-      setError(err instanceof Error ? err.message : "We couldn't send that. Please call us or try again.")
+      setError(err instanceof Error ? err.message : t.errSend)
     } finally {
       setSubmitting(false)
     }
@@ -150,8 +215,8 @@ export function MessageBox() {
           aria-controls={id("panel")}
           aria-hidden={hideLauncher ? true : undefined}
           tabIndex={hideLauncher ? -1 : undefined}
-          aria-label="Message us"
-          title="Message us"
+          aria-label={t.launcher}
+          title={t.launcher}
           // Same 58px footprint and spot as the chat bubble it replaces, so it
           // steps aside no more often than that did.
           className={`${hideLauncher ? "pointer-events-none opacity-0" : "opacity-100"} fixed right-5 bottom-[calc(88px+env(safe-area-inset-bottom))] z-40 flex h-[58px] w-[58px] items-center justify-center rounded-full bg-secondary text-secondary-foreground shadow-lg transition-all duration-200 hover:scale-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary md:bottom-5`}
@@ -170,12 +235,12 @@ export function MessageBox() {
           <header className="relative bg-midnight px-5 pb-4 pt-5 pr-12 text-white">
             <p className="text-sm font-semibold text-gold">{BUSINESS.name}</p>
             <h2 id={id("title")} ref={headingRef} tabIndex={-1} className="mt-1 font-display text-2xl outline-none">
-              {done ? "Message received" : "How can we help?"}
+              {done ? t.titleDone : t.title}
             </h2>
             <button
               type="button"
               onClick={close}
-              aria-label="Close message box"
+              aria-label={t.close}
               className="absolute right-3 top-3 inline-flex h-9 w-9 items-center justify-center rounded-full text-white hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
             >
               <X className="h-5 w-5" aria-hidden="true" />
@@ -184,12 +249,12 @@ export function MessageBox() {
 
           {done ? (
             <div className="flex flex-col gap-4 px-5 py-5" role="status">
-              <p className="leading-relaxed">Thanks! We received your message and will follow up.</p>
-              <Links />
+              <p className="leading-relaxed">{t.thanks}</p>
+              <Links book={t.book} call={t.call} />
             </div>
           ) : (
             <form onSubmit={submit} noValidate className="relative flex flex-col gap-3 px-5 py-5">
-              <p className="text-[15px] leading-relaxed text-muted-foreground">Tell us about your project and we&apos;ll follow up.</p>
+              <p className="text-[15px] leading-relaxed text-muted-foreground">{t.intro}</p>
 
               {/* Honeypot: hidden from people, filled by bots. */}
               <div aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
@@ -198,12 +263,12 @@ export function MessageBox() {
               </div>
 
               <label className={label} htmlFor={id("name")}>
-                Name
+                {t.name}
                 <input id={id("name")} className={input} autoComplete="name" maxLength={100} value={name} onChange={(e) => setName(e.target.value)} required />
               </label>
               <div className="grid grid-cols-[1fr_7rem] gap-3">
                 <label className={label} htmlFor={id("phone")}>
-                  Phone
+                  {t.phone}
                   <input
                     id={id("phone")}
                     className={input}
@@ -216,7 +281,7 @@ export function MessageBox() {
                   />
                 </label>
                 <label className={label} htmlFor={id("zip")}>
-                  Project ZIP
+                  {t.zip}
                   <input
                     id={id("zip")}
                     className={input}
@@ -230,18 +295,18 @@ export function MessageBox() {
                 </label>
               </div>
               <label className={label} htmlFor={id("service")}>
-                Service
+                {t.service}
                 <select id={id("service")} className={input} value={service} onChange={(e) => setService(e.target.value)} required>
-                  <option value="">Choose a service</option>
+                  <option value="">{t.choose}</option>
                   {MESSAGE_BOX_SERVICES.map((s) => (
                     <option key={s} value={s}>
-                      {s}
+                      {t.services[s] ?? s}
                     </option>
                   ))}
                 </select>
               </label>
               <label className={label} htmlFor={id("message")}>
-                How can we help?
+                {t.message}
                 <textarea
                   id={id("message")}
                   className={`${input} min-h-[78px] resize-y`}
@@ -259,7 +324,7 @@ export function MessageBox() {
                   checked={smsConsent}
                   onChange={(e) => setSmsConsent(e.target.checked)}
                 />
-                <span>{FREE_ESTIMATE_COPY.en.form.sms}</span>
+                <span>{FREE_ESTIMATE_COPY[lang].form.sms}</span>
               </label>
 
               {error && (
@@ -273,9 +338,9 @@ export function MessageBox() {
                 disabled={submitting}
                 className="inline-flex min-h-[48px] items-center justify-center rounded-xl bg-secondary px-5 text-base font-bold text-secondary-foreground hover:bg-secondary/90 disabled:opacity-70"
               >
-                {submitting ? "Sending…" : "Send message"}
+                {submitting ? t.sending : t.send}
               </button>
-              <Links />
+              <Links book={t.book} call={t.call} />
             </form>
           )}
         </section>
@@ -284,7 +349,7 @@ export function MessageBox() {
   )
 }
 
-function Links() {
+function Links({ book, call }: { book: string; call: string }) {
   return (
     <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm font-semibold">
       <a
@@ -295,7 +360,7 @@ function Links() {
         className="inline-flex items-center gap-1.5 text-gold-deep underline underline-offset-4"
       >
         <CalendarDays className="h-4 w-4" aria-hidden="true" />
-        Book a free on-site estimate
+        {book}
       </a>
       <a
         href={PHONE_HREF}
@@ -303,7 +368,7 @@ function Links() {
         className="inline-flex items-center gap-1.5 text-gold-deep underline underline-offset-4"
       >
         <Phone className="h-4 w-4" aria-hidden="true" />
-        Call {BUSINESS.phone}
+        {call} {BUSINESS.phone}
       </a>
     </div>
   )

@@ -54,7 +54,7 @@ export function PaintingRootLayout({
         {/* "Message us" box (owner 2026-12-06): replaced the LeadConnector chat
             bubble. Saves through /api/leads like every site form. Painting-
             branded, so the epoxy root layout leaves it out. */}
-        <MessageBox />
+        <MessageBox lang={lang === 'es-US' ? 'es' : 'en'} />
       </body>
     </html>
   )

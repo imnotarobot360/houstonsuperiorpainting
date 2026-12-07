@@ -88,6 +88,7 @@ export const LEAD_FORMS: Record<"quick" | "commercial" | "budget" | "visualizer"
     questions: [
       { id: "serviceRequested", question: "Service" },
       { id: "message", question: "Message" },
+      { id: "language", question: "Preferred language" },
     ],
   },
   // Free written estimate ad landing page (/offer/free-estimate and
