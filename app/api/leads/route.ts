@@ -102,11 +102,14 @@ export async function POST(request: NextRequest) {
     // outright, so a multi-select answer was silently lost on the way in.
     let answers: Record<string, string> = {}
     try {
-      const parsed = JSON.parse(str(form, "answers", 4000) || "{}") as Record<string, unknown>
+      const parsed = JSON.parse(str(form, "answers", 6000) || "{}") as Record<string, unknown>
       const allowed = new Set(config.questions.map((q) => q.id))
 
-      const flatten = (value: unknown): string | null => {
-        if (typeof value === "string") return value.slice(0, 200)
+      // Free-text answers (the message box's "message") keep up to 2,000
+      // characters, matching the form's maxLength; everything else stays 200.
+      const LONG_TEXT = new Set(["message"])
+      const flatten = (value: unknown, key = ""): string | null => {
+        if (typeof value === "string") return value.slice(0, LONG_TEXT.has(key) ? 2000 : 200)
         if (Array.isArray(value)) {
           const parts = value.filter((v): v is string => typeof v === "string")
           return parts.length ? parts.join(", ").slice(0, 400) : null
@@ -117,7 +120,7 @@ export async function POST(request: NextRequest) {
       answers = Object.fromEntries(
         Object.entries(parsed)
           .filter(([key]) => allowed.has(key))
-          .map(([key, value]) => [key, flatten(value)])
+          .map(([key, value]) => [key, flatten(value, key)])
           .filter((entry): entry is [string, string] => entry[1] !== null),
       )
     } catch {

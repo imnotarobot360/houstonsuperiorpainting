@@ -1,10 +1,9 @@
-import { ChatLauncher } from '@/components/chat-launcher'
+import { MessageBox } from '@/components/message-box'
 import { SiteMain } from '@/components/site-main'
 import { StructuredData } from '@/components/structured-data'
 import { StickyMobileCTA } from '@/components/sticky-mobile-cta'
 import { StickyCTA } from '@/components/sticky-cta'
 import { ExitIntent } from '@/components/exit-intent'
-import { ChatWidgetOffset } from '@/components/chat-widget-offset'
 import { OpenAIPixel } from '@/components/openai-pixel'
 import { SiteTracking } from '@/components/root/site-tracking'
 import { fontVariables } from '@/lib/fonts'
@@ -51,14 +50,11 @@ export function PaintingRootLayout({
         <StickyMobileCTA />
         <StickyCTA />
         <ExitIntent />
-        <ChatWidgetOffset />
         <SiteTracking />
-        {/* LeadConnector chat: a lightweight button that loads the real widget
-            only when tapped (page speed, owner decision 2026-10-27). The widget
-            injects itself client-side, so there is no server-rendered <script>
-            for loader.js to mutate (that caused hydration mismatches before).
-            Painting-branded, so the epoxy root layout leaves it out. */}
-        <ChatLauncher />
+        {/* "Message us" box (owner 2026-12-06): replaced the LeadConnector chat
+            bubble. Saves through /api/leads like every site form. Painting-
+            branded, so the epoxy root layout leaves it out. */}
+        <MessageBox />
       </body>
     </html>
   )

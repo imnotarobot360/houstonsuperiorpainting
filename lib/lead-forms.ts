@@ -68,7 +68,28 @@ export const FREE_ESTIMATE_AREAS = [
   "Other",
 ] as const
 
-export const LEAD_FORMS: Record<"quick" | "commercial" | "budget" | "visualizer" | "free", LeadFormConfig> = {
+/** Services offered in the site-wide message box (components/message-box.tsx). */
+export const MESSAGE_BOX_SERVICES = [
+  "Interior painting",
+  "Exterior painting",
+  "Cabinet refinishing",
+  "Drywall or texture",
+  "Limewash or brick painting",
+  "Other",
+] as const
+
+export const LEAD_FORMS: Record<"quick" | "commercial" | "budget" | "visualizer" | "free" | "message", LeadFormConfig> = {
+  // Site-wide "Message us" box (owner 2026-12-06), replacing the LeadConnector
+  // chat bubble. Leads land in the same table, office email and InsightPaint
+  // pull as every other site form.
+  message: {
+    service: "message",
+    label: "Website message box",
+    questions: [
+      { id: "serviceRequested", question: "Service" },
+      { id: "message", question: "Message" },
+    ],
+  },
   // Free written estimate ad landing page (/offer/free-estimate and
   // /offer/estimado-gratis, owner brief 2026-11-18). Stored values stay English.
   free: {
