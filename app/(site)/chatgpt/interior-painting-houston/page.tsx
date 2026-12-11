@@ -1,5 +1,7 @@
 import type { Metadata } from "next"
-import { InteriorLanding } from "@/components/interior/interior-landing"
+import { FunnelFooter } from "@/components/funnel-footer"
+import { LandingViewTracker } from "@/components/landing-view-tracker"
+import { SimpleFunnel } from "@/components/interior/simple-funnel"
 import { FUNNELS } from "@/lib/funnel-config"
 
 /**
@@ -9,11 +11,10 @@ import { FUNNELS } from "@/lib/funnel-config"
  * already ranks. Indexing a second, conversion-written page for the same intent
  * would split signals between two of our own URLs.
  *
- * Interior gets a dedicated, price-first experience (InteriorLanding) rather
- * than the shared EstimateLanding: it shows a ballpark price before asking for
- * contact details, then offers schedule / send-photos / call after the lead is
- * captured. The other three services still use the shared funnel. Metadata
- * stays sourced from lib/funnel-config.ts so titles can't drift.
+ * Owner 2026-12-11: replaced the price-first estimator (InteriorLanding, kept
+ * in the repo for rollback) with a one-page form (SimpleFunnel): name, phone,
+ * ZIP, optional email, what to paint. The other three services still use the
+ * shared funnel. Metadata stays sourced from lib/funnel-config.ts.
  */
 const CONFIG = FUNNELS.interior
 
@@ -24,5 +25,11 @@ export const metadata: Metadata = {
 }
 
 export default function InteriorPaintingLandingPage() {
-  return <InteriorLanding />
+  return (
+    <>
+      <LandingViewTracker service="interior" />
+      <SimpleFunnel />
+      <FunnelFooter tone="midnight" />
+    </>
+  )
 }
