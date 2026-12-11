@@ -60,6 +60,24 @@ const PAGES: Record<SimpleFunnelProps["service"], Omit<SimpleFunnelProps, "servi
     trust: PAINTING_TRUST,
     image: KITCHEN,
   },
+  // /offer/free-estimate (Meta ads, owner 2026-12-11). Keeps its "free" lead
+  // type and form location, the cabinet before/after from the ad creative and
+  // the link to the Spanish twin (/offer/estimado-gratis, unchanged).
+  free: {
+    headline: "Get your free painting estimate",
+    choiceKey: "projectType",
+    choiceQuestion: "What would you like painted?",
+    choices: PAINTING_CHOICES,
+    multi: true,
+    trust: PAINTING_TRUST,
+    image: {
+      src: "/images/offer/cabinets-two-tone-before-after.jpg",
+      alt: "Kitchen cabinets before (orange oak) and after repainting in a two-tone white and charcoal finish",
+    },
+    formLocation: "offer_free_estimate",
+    sourceLabel: "Meta Ad",
+    langLink: { href: "/offer/estimado-gratis", label: "ES", ariaLabel: "Ver en español", hrefLang: "es-US" },
+  },
   epoxy: {
     headline: "Get your free garage floor estimate",
     choiceKey: "size",

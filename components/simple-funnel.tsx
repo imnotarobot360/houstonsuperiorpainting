@@ -1,6 +1,7 @@
 "use client"
 
 import Image from "next/image"
+import Link from "next/link"
 import { useId, useRef, useState } from "react"
 import { CheckCircle2, Phone, ShieldCheck } from "lucide-react"
 import { BUSINESS, PHONE_HREF } from "@/lib/business"
@@ -37,7 +38,7 @@ export const PAINTING_CHOICES = [
 
 export interface SimpleFunnelProps {
   /** Lead service key (lib/funnel-config.ts). Kept per page so InsightPaint routes the division. */
-  service: "interior" | "exterior" | "cabinets" | "epoxy"
+  service: "interior" | "exterior" | "cabinets" | "epoxy" | "free"
   headline: string
   /** Answer key the choice is stored under; must be one of the service's question ids. */
   choiceKey: string
@@ -47,10 +48,29 @@ export interface SimpleFunnelProps {
   defaultChoices?: string[]
   trust: string[]
   image: { src: string; alt: string }
+  /** Defaults to chatgpt_<service>. */
+  formLocation?: string
+  /** Lead source in the office email subject. Defaults to "ChatGPT Ads". */
+  sourceLabel?: string
+  /** Optional link to a translated twin, shown in the header. */
+  langLink?: { href: string; label: string; ariaLabel: string; hrefLang: string }
 }
 
-export function SimpleFunnel({ service, headline, choiceKey, choiceQuestion, choices, multi, defaultChoices = [], trust, image }: SimpleFunnelProps) {
-  const FORM_LOCATION = `chatgpt_${service}`
+export function SimpleFunnel({
+  service,
+  headline,
+  choiceKey,
+  choiceQuestion,
+  choices,
+  multi,
+  defaultChoices = [],
+  trust,
+  image,
+  formLocation,
+  sourceLabel = "ChatGPT Ads",
+  langLink,
+}: SimpleFunnelProps) {
+  const FORM_LOCATION = formLocation ?? `chatgpt_${service}`
   const uid = useId()
   const id = (s: string) => `${uid}-${s}`
   const t = FREE_ESTIMATE_COPY.en.form
@@ -115,7 +135,7 @@ export function SimpleFunnel({ service, headline, choiceKey, choiceQuestion, cho
 
       void notifyOfficeOfLead({
         publicToken: data.publicToken,
-        subject: `New ChatGPT Ads Lead (${service}): ${projectType}`,
+        subject: `New ${sourceLabel} Lead (${service}): ${projectType}`,
         name: name.trim(),
         phone,
         email: email.trim() || undefined,
@@ -129,7 +149,7 @@ export function SimpleFunnel({ service, headline, choiceKey, choiceQuestion, cho
       })
       trackEvent("quick_estimate_submit", { form_location: FORM_LOCATION, project_type: projectType })
       void trackLeadCreated({
-        formName: `chatgpt ${service} simple form`,
+        formName: `${FORM_LOCATION} simple form`,
         eventId: data.publicToken,
         email: email.trim() || undefined,
         zip: zip.trim(),
@@ -151,6 +171,17 @@ export function SimpleFunnel({ service, headline, choiceKey, choiceQuestion, cho
       <header className="bg-midnight">
         <div className="mx-auto flex max-w-xl items-center justify-between gap-3 px-5 py-3">
           <Image src="/images/logo-dark.png" alt={BUSINESS.name} width={127} height={48} priority className="h-10 w-auto" />
+          <div className="flex items-center gap-2">
+          {langLink && (
+            <Link
+              href={langLink.href}
+              hrefLang={langLink.hrefLang}
+              aria-label={langLink.ariaLabel}
+              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-white/40 px-3 text-sm font-bold text-white hover:bg-white/10"
+            >
+              {langLink.label}
+            </Link>
+          )}
           <a
             href={PHONE_HREF}
             data-contact-location="chatgpt_simple_header"
@@ -160,6 +191,7 @@ export function SimpleFunnel({ service, headline, choiceKey, choiceQuestion, cho
             <Phone className="h-4 w-4 text-gold" aria-hidden="true" />
             Call
           </a>
+          </div>
         </div>
       </header>
 
