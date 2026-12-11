@@ -89,11 +89,40 @@ const PAGES: Record<SimpleFunnelProps["service"], Omit<SimpleFunnelProps, "servi
   },
 }
 
-export function SimpleFunnelPage({ service }: { service: SimpleFunnelProps["service"] }) {
+// Spanish twin of the "free" page (/offer/estimado-gratis, owner 2026-12-11).
+// Labels in Spanish, stored values English (the office reads one vocabulary);
+// the form adds answers.language = "Spanish" and "(SPANISH)" to the email.
+const FREE_ES: Omit<SimpleFunnelProps, "service"> = {
+  ...PAGES.free,
+  lang: "es",
+  headline: "Pida su estimado de pintura gratis",
+  choiceQuestion: "¿Qué le gustaría pintar?",
+  choices: [
+    { label: "Pintura interior", value: "Interior painting" },
+    { label: "Pintura exterior", value: "Exterior painting" },
+    { label: "Gabinetes", value: "Cabinets" },
+    { label: "Drywall / textura", value: "Drywall & texture" },
+    { label: "Otro", value: "Other" },
+  ],
+  trust: [
+    BUSINESS.insurance.badgeEs,
+    `Garantía escrita de ${BUSINESS.trust.warrantyYears} años en mano de obra en proyectos de pintura que califican`,
+    `${BUSINESS.trust.yearsInBusiness} años pintando casas en Houston`,
+  ],
+  image: {
+    src: "/images/offer/cabinets-two-tone-before-after.jpg",
+    alt: "Gabinetes de cocina antes (roble anaranjado) y después de pintarlos en blanco y gris carbón",
+  },
+  formLocation: "offer_free_estimate_es",
+  langLink: { href: "/offer/free-estimate", label: "EN", ariaLabel: "View in English", hrefLang: "en-US" },
+}
+
+export function SimpleFunnelPage({ service, lang = "en" }: { service: SimpleFunnelProps["service"]; lang?: "en" | "es" }) {
+  const settings = service === "free" && lang === "es" ? FREE_ES : PAGES[service]
   return (
     <>
       <LandingViewTracker service={service} />
-      <SimpleFunnel service={service} {...PAGES[service]} />
+      <SimpleFunnel service={service} {...settings} />
       <FunnelFooter tone="midnight" />
     </>
   )

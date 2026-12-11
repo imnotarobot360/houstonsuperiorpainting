@@ -1,5 +1,5 @@
 import type { Metadata } from "next"
-import { FreeEstimateLanding } from "@/components/free-estimate/free-estimate-landing"
+import { SimpleFunnelPage } from "@/components/simple-funnel-page"
 import { FREE_ESTIMATE_COPY } from "@/lib/free-estimate-copy"
 
 // Free written estimate ad landing page, Spanish (owner brief 2026-11-18).
@@ -17,5 +17,7 @@ export const metadata: Metadata = {
 }
 
 export default function EstimadoGratisOfferPage() {
-  return <FreeEstimateLanding lang="es" />
+  // One-page form like /offer/free-estimate (owner 2026-12-11); Spanish settings in
+  // components/simple-funnel-page.tsx (FREE_ES).
+  return <SimpleFunnelPage service="free" lang="es" />
 }

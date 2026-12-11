@@ -36,6 +36,51 @@ export const PAINTING_CHOICES = [
   { label: "Other", value: "Other" },
 ]
 
+// UI copy (Spanish for /offer/estimado-gratis, owner 2026-12-11). Stored
+// values stay English; Spanish leads add answers.language = "Spanish".
+const UI = {
+  en: {
+    call: "Call",
+    sub: "We'll call to set up a free visit and a written, line-item price.",
+    name: "What's your name?",
+    phone: "Best phone number to reach you?",
+    zip: "ZIP code",
+    email: "Email",
+    optional: "(optional)",
+    submit: "Get My Free Estimate",
+    fine: "Free estimate · No obligation · No payment to book",
+    thanks: "Got it! We'll call you shortly to set up your free estimate.",
+    callNow: "Call now",
+    pickTime: "Or pick a time now →",
+    errName: "Please enter your name.",
+    errPhone: "Please enter a valid 10-digit phone number.",
+    errZip: "Please enter your 5-digit ZIP code.",
+    errEmail: "Please check your email address.",
+    errChoiceMulti: "Please choose at least one option.",
+    errChoiceOne: "Please choose one option.",
+  },
+  es: {
+    call: "Llamar",
+    sub: "Le llamamos para agendar una visita gratis y un precio por escrito.",
+    name: "¿Cuál es su nombre?",
+    phone: "¿A qué teléfono le llamamos?",
+    zip: "Código postal",
+    email: "Correo",
+    optional: "(opcional)",
+    submit: "Pedir mi estimado gratis",
+    fine: "Estimado gratis · Sin compromiso · Sin pago para agendar",
+    thanks: "¡Listo! Le llamaremos pronto para agendar su estimado gratis.",
+    callNow: "Llamar ahora",
+    pickTime: "O elija una hora ahora →",
+    errName: "Escriba su nombre.",
+    errPhone: "Escriba un número de teléfono válido de 10 dígitos.",
+    errZip: "Escriba su código postal de 5 dígitos.",
+    errEmail: "Revise su correo electrónico.",
+    errChoiceMulti: "Elija al menos una opción.",
+    errChoiceOne: "Elija una opción.",
+  },
+}
+
 export interface SimpleFunnelProps {
   /** Lead service key (lib/funnel-config.ts). Kept per page so InsightPaint routes the division. */
   service: "interior" | "exterior" | "cabinets" | "epoxy" | "free"
@@ -54,6 +99,7 @@ export interface SimpleFunnelProps {
   sourceLabel?: string
   /** Optional link to a translated twin, shown in the header. */
   langLink?: { href: string; label: string; ariaLabel: string; hrefLang: string }
+  lang?: "en" | "es"
 }
 
 export function SimpleFunnel({
@@ -69,11 +115,13 @@ export function SimpleFunnel({
   formLocation,
   sourceLabel = "ChatGPT Ads",
   langLink,
+  lang = "en",
 }: SimpleFunnelProps) {
+  const ui = UI[lang]
   const FORM_LOCATION = formLocation ?? `chatgpt_${service}`
   const uid = useId()
   const id = (s: string) => `${uid}-${s}`
-  const t = FREE_ESTIMATE_COPY.en.form
+  const t = FREE_ESTIMATE_COPY[lang].form
 
   const [name, setName] = useState("")
   const [phone, setPhone] = useState("")
@@ -107,35 +155,35 @@ export function SimpleFunnel({
     e.preventDefault()
     if (submitting) return
     setError(null)
-    if (name.trim().length < 2) return fail("Please enter your name.")
-    if (!isValidUsPhone(phone)) return fail("Please enter a valid 10-digit phone number.")
-    if (!/^\d{5}$/.test(zip.trim())) return fail("Please enter your 5-digit ZIP code.")
-    if (email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return fail("Please check your email address.")
-    if (!services.length) return fail(multi ? "Please choose at least one option." : "Please choose one option.")
+    if (name.trim().length < 2) return fail(ui.errName)
+    if (!isValidUsPhone(phone)) return fail(ui.errPhone)
+    if (!/^\d{5}$/.test(zip.trim())) return fail(ui.errZip)
+    if (email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return fail(ui.errEmail)
+    if (!services.length) return fail(multi ? ui.errChoiceMulti : ui.errChoiceOne)
 
     setSubmitting(true)
     try {
       const projectType = services.join(", ")
       const body = new FormData()
       body.set("service", service)
-      body.set("lang", "en")
+      body.set("lang", lang)
       body.set("name", name.trim())
       body.set("phone", phone)
       body.set("email", email.trim())
       body.set("zip", zip.trim())
       body.set("smsConsent", String(smsConsent))
       body.set("website", hp)
-      body.set("answers", JSON.stringify({ [choiceKey]: projectType }))
+      body.set("answers", JSON.stringify({ [choiceKey]: projectType, ...(lang === "es" ? { language: "Spanish" } : {}) }))
       body.set("attribution", JSON.stringify({ ...getAttribution(), formLocation: FORM_LOCATION }))
       const res = await fetch("/api/leads", { method: "POST", body })
       const data = (await res.json()) as { ok?: boolean; publicToken?: string | null; error?: string }
-      if (!res.ok || !data.ok) throw new Error(data.error || t.errGeneric)
+      if (!res.ok || !data.ok) throw new Error(lang === "es" ? t.errGeneric : data.error || t.errGeneric)
       setDone(true)
       if (!data.publicToken) return // Honeypot tripped: show success, store and track nothing.
 
       void notifyOfficeOfLead({
         publicToken: data.publicToken,
-        subject: `New ${sourceLabel} Lead (${service}): ${projectType}`,
+        subject: `New ${sourceLabel} Lead (${service}): ${projectType}${lang === "es" ? " (SPANISH)" : ""}`,
         name: name.trim(),
         phone,
         email: email.trim() || undefined,
@@ -145,6 +193,7 @@ export function SimpleFunnel({
           preferred_contact: "Phone call",
           form_location: FORM_LOCATION,
           sms_consent: smsConsent ? "Yes" : "No",
+          preferred_language: lang === "es" ? "Spanish" : undefined,
         },
       })
       trackEvent("quick_estimate_submit", { form_location: FORM_LOCATION, project_type: projectType })
@@ -167,7 +216,7 @@ export function SimpleFunnel({
   const label = "flex flex-col gap-1 text-[15px] font-semibold text-foreground"
 
   return (
-    <div className="min-h-screen bg-soft-white">
+    <div lang={lang === "es" ? "es-US" : "en-US"} className="min-h-screen bg-soft-white">
       <header className="bg-midnight">
         <div className="mx-auto flex max-w-xl items-center justify-between gap-3 px-5 py-3">
           <Image src="/images/logo-dark.png" alt={BUSINESS.name} width={127} height={48} priority className="h-10 w-auto" />
@@ -189,7 +238,7 @@ export function SimpleFunnel({
             className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-white px-3 text-sm font-semibold text-white hover:bg-white/10"
           >
             <Phone className="h-4 w-4 text-gold" aria-hidden="true" />
-            Call
+            {ui.call}
           </a>
           </div>
         </div>
@@ -201,7 +250,7 @@ export function SimpleFunnel({
             {headline}
           </h1>
           <p className="text-[15px] leading-snug text-muted-foreground text-pretty">
-            We&apos;ll call to set up a free visit and a written, line-item price.
+            {ui.sub}
           </p>
         </div>
 
@@ -209,7 +258,7 @@ export function SimpleFunnel({
           <div className="flex flex-col gap-4 rounded-2xl border border-border bg-white p-6 text-center shadow-sm" role="status" aria-live="polite">
             <CheckCircle2 className="mx-auto h-12 w-12 text-emerald-700" aria-hidden="true" />
             <h2 className="font-display text-2xl leading-tight text-midnight">
-              Got it! We&apos;ll call you shortly to set up your free estimate.
+              {ui.thanks}
             </h2>
             <a
               href={PHONE_HREF}
@@ -218,7 +267,7 @@ export function SimpleFunnel({
               className="inline-flex min-h-[52px] items-center justify-center gap-2 rounded-lg bg-secondary px-6 text-base font-bold text-secondary-foreground hover:bg-secondary/90"
             >
               <Phone className="h-5 w-5" aria-hidden="true" />
-              Call now {BUSINESS.phone}
+              {ui.callNow} {BUSINESS.phone}
             </a>
             <a
               href={BUSINESS.scheduler.embedUrl}
@@ -226,7 +275,7 @@ export function SimpleFunnel({
               rel="noopener"
               className="text-[15px] font-semibold text-gold-deep underline-offset-4 hover:underline"
             >
-              Or pick a time now →
+              {ui.pickTime}
             </a>
           </div>
         ) : (
@@ -243,12 +292,12 @@ export function SimpleFunnel({
             </div>
 
             <label className={label} htmlFor={id("name")}>
-              What&apos;s your name?
+              {ui.name}
               <input id={id("name")} className={input} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} required />
             </label>
 
             <label className={label} htmlFor={id("phone")}>
-              Best phone number to reach you?
+              {ui.phone}
               <input
                 id={id("phone")}
                 className={input}
@@ -263,7 +312,7 @@ export function SimpleFunnel({
 
             <div className="grid grid-cols-[8rem_1fr] gap-3">
               <label className={label} htmlFor={id("zip")}>
-                ZIP code
+                {ui.zip}
                 <input
                   id={id("zip")}
                   className={input}
@@ -277,7 +326,7 @@ export function SimpleFunnel({
               </label>
               <label className={label} htmlFor={id("email")}>
                 <span>
-                  Email <span className="font-normal text-muted-foreground">(optional)</span>
+                  {ui.email} <span className="font-normal text-muted-foreground">{ui.optional}</span>
                 </span>
                 <input id={id("email")} className={input} type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
               </label>
@@ -327,9 +376,9 @@ export function SimpleFunnel({
               disabled={submitting}
               className="inline-flex min-h-[54px] items-center justify-center rounded-lg bg-secondary px-6 text-[17px] font-bold text-secondary-foreground hover:bg-secondary/90 disabled:opacity-70"
             >
-              {submitting ? t.sending : "Get My Free Estimate"}
+              {submitting ? t.sending : ui.submit}
             </button>
-            <p className="text-center text-xs text-muted-foreground">Free estimate · No obligation · No payment to book</p>
+            <p className="text-center text-xs text-muted-foreground">{ui.fine}</p>
           </form>
         )}
 
