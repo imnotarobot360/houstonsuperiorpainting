@@ -1,5 +1,5 @@
 import type { Metadata } from "next"
-import { EstimateLanding } from "@/components/estimate-landing"
+import { SimpleFunnelPage } from "@/components/simple-funnel-page"
 import { FUNNELS } from "@/lib/funnel-config"
 
 /**
@@ -19,5 +19,6 @@ export const metadata: Metadata = {
 }
 
 export default function CabinetRefinishingLandingPage() {
-  return <EstimateLanding config={CONFIG} />
+  // One-page form (owner 2026-12-11); settings in components/simple-funnel-page.tsx.
+  return <SimpleFunnelPage service="cabinets" />
 }

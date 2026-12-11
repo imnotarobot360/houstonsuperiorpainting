@@ -1,7 +1,5 @@
 import type { Metadata } from "next"
-import { FunnelFooter } from "@/components/funnel-footer"
-import { LandingViewTracker } from "@/components/landing-view-tracker"
-import { SimpleFunnel } from "@/components/interior/simple-funnel"
+import { SimpleFunnelPage } from "@/components/simple-funnel-page"
 import { FUNNELS } from "@/lib/funnel-config"
 
 /**
@@ -25,11 +23,5 @@ export const metadata: Metadata = {
 }
 
 export default function InteriorPaintingLandingPage() {
-  return (
-    <>
-      <LandingViewTracker service="interior" />
-      <SimpleFunnel />
-      <FunnelFooter tone="midnight" />
-    </>
-  )
+  return <SimpleFunnelPage service="interior" />
 }

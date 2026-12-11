@@ -2,7 +2,7 @@
 
 import Image from "next/image"
 import { useId, useRef, useState } from "react"
-import { BadgeCheck, CheckCircle2, Phone, ShieldCheck, Sparkles } from "lucide-react"
+import { CheckCircle2, Phone, ShieldCheck } from "lucide-react"
 import { BUSINESS, PHONE_HREF } from "@/lib/business"
 import { trackEvent, trackLeadCreated } from "@/lib/analytics"
 import { getAttribution } from "@/lib/attribution"
@@ -11,8 +11,8 @@ import { formatUsPhone, isValidUsPhone, notifyOfficeOfLead } from "@/lib/lead-no
 import { cn } from "@/lib/utils"
 
 /**
- * One-page lead form for the ChatGPT Ads interior landing page (owner
- * 2026-12-11: "make a simple funnel like this", modelled on a one-screen
+ * One-page lead form for the ChatGPT Ads landing pages (owner 2026-12-11,
+ * all four /chatgpt pages: "make a simple funnel like this", modelled on a one-screen
  * Fillout form). Logo, one headline, a short form, submit. No quiz, no price
  * screen.
  *
@@ -21,15 +21,13 @@ import { cn } from "@/lib/utils"
  * (the address step is what lost every Meta-ad scheduler click). ZIP only;
  * email optional.
  *
- * Same lead pipeline as the /offer short form: /api/leads with service "free"
+ * Same lead pipeline as the other site forms: /api/leads with the page's own service
  * (database, office email, InsightPaint pull), Lead conversion to GA4 / Meta /
  * ChatGPT Ads with eventId = publicToken, fired once after the save succeeds.
  */
 
-const FORM_LOCATION = "chatgpt_interior"
-
-// Labels the visitor taps → values the office reads.
-const SERVICES = [
+// Labels the visitor taps → values the office reads (painting ad pages).
+export const PAINTING_CHOICES = [
   { label: "Interior painting", value: "Interior painting" },
   { label: "Exterior painting", value: "Exterior painting" },
   { label: "Cabinet painting", value: "Cabinets" },
@@ -37,7 +35,22 @@ const SERVICES = [
   { label: "Other", value: "Other" },
 ]
 
-export function SimpleFunnel() {
+export interface SimpleFunnelProps {
+  /** Lead service key (lib/funnel-config.ts). Kept per page so InsightPaint routes the division. */
+  service: "interior" | "exterior" | "cabinets" | "epoxy"
+  headline: string
+  /** Answer key the choice is stored under; must be one of the service's question ids. */
+  choiceKey: string
+  choiceQuestion: string
+  choices: { label: string; value: string }[]
+  multi: boolean
+  defaultChoices?: string[]
+  trust: string[]
+  image: { src: string; alt: string }
+}
+
+export function SimpleFunnel({ service, headline, choiceKey, choiceQuestion, choices, multi, defaultChoices = [], trust, image }: SimpleFunnelProps) {
+  const FORM_LOCATION = `chatgpt_${service}`
   const uid = useId()
   const id = (s: string) => `${uid}-${s}`
   const t = FREE_ESTIMATE_COPY.en.form
@@ -46,7 +59,7 @@ export function SimpleFunnel() {
   const [phone, setPhone] = useState("")
   const [zip, setZip] = useState("")
   const [email, setEmail] = useState("")
-  const [services, setServices] = useState<string[]>(["Interior painting"])
+  const [services, setServices] = useState<string[]>(defaultChoices)
   const [smsConsent, setSmsConsent] = useState(false)
   const [hp, setHp] = useState("")
   const [submitting, setSubmitting] = useState(false)
@@ -62,7 +75,7 @@ export function SimpleFunnel() {
 
   function toggle(value: string) {
     markStarted()
-    setServices((prev) => (prev.includes(value) ? prev.filter((v) => v !== value) : [...prev, value]))
+    setServices((prev) => (multi ? (prev.includes(value) ? prev.filter((v) => v !== value) : [...prev, value]) : [value]))
   }
 
   function fail(message: string) {
@@ -78,13 +91,13 @@ export function SimpleFunnel() {
     if (!isValidUsPhone(phone)) return fail("Please enter a valid 10-digit phone number.")
     if (!/^\d{5}$/.test(zip.trim())) return fail("Please enter your 5-digit ZIP code.")
     if (email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return fail("Please check your email address.")
-    if (!services.length) return fail("Please choose at least one service.")
+    if (!services.length) return fail(multi ? "Please choose at least one option." : "Please choose one option.")
 
     setSubmitting(true)
     try {
       const projectType = services.join(", ")
       const body = new FormData()
-      body.set("service", "free")
+      body.set("service", service)
       body.set("lang", "en")
       body.set("name", name.trim())
       body.set("phone", phone)
@@ -92,7 +105,7 @@ export function SimpleFunnel() {
       body.set("zip", zip.trim())
       body.set("smsConsent", String(smsConsent))
       body.set("website", hp)
-      body.set("answers", JSON.stringify({ projectType, contactMethod: "Phone call" }))
+      body.set("answers", JSON.stringify({ [choiceKey]: projectType }))
       body.set("attribution", JSON.stringify({ ...getAttribution(), formLocation: FORM_LOCATION }))
       const res = await fetch("/api/leads", { method: "POST", body })
       const data = (await res.json()) as { ok?: boolean; publicToken?: string | null; error?: string }
@@ -102,7 +115,7 @@ export function SimpleFunnel() {
 
       void notifyOfficeOfLead({
         publicToken: data.publicToken,
-        subject: `New ChatGPT Ads Lead: ${projectType}`,
+        subject: `New ChatGPT Ads Lead (${service}): ${projectType}`,
         name: name.trim(),
         phone,
         email: email.trim() || undefined,
@@ -116,11 +129,11 @@ export function SimpleFunnel() {
       })
       trackEvent("quick_estimate_submit", { form_location: FORM_LOCATION, project_type: projectType })
       void trackLeadCreated({
-        formName: "chatgpt interior simple form",
+        formName: `chatgpt ${service} simple form`,
         eventId: data.publicToken,
         email: email.trim() || undefined,
         zip: zip.trim(),
-        gaParams: { service: "interior", project_type: projectType, form_location: FORM_LOCATION, value: 1 },
+        gaParams: { service, project_type: projectType, form_location: FORM_LOCATION, value: 1 },
       })
     } catch (err) {
       fail(err instanceof Error ? err.message : t.errGeneric)
@@ -141,7 +154,7 @@ export function SimpleFunnel() {
           <a
             href={PHONE_HREF}
             data-contact-location="chatgpt_simple_header"
-            data-contact-service="interior"
+            data-contact-service={service}
             className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-white px-3 text-sm font-semibold text-white hover:bg-white/10"
           >
             <Phone className="h-4 w-4 text-gold" aria-hidden="true" />
@@ -153,7 +166,7 @@ export function SimpleFunnel() {
       <main className="mx-auto flex max-w-xl flex-col gap-5 px-4 pb-12 pt-4 sm:pt-6">
         <div className="flex flex-col gap-2 text-center">
           <h1 className="font-display text-[clamp(28px,7vw,40px)] font-extrabold leading-[1.1] text-midnight text-balance">
-            Get your free painting estimate
+            {headline}
           </h1>
           <p className="text-[15px] leading-snug text-muted-foreground text-pretty">
             We&apos;ll call to set up a free visit and a written, line-item price.
@@ -169,7 +182,7 @@ export function SimpleFunnel() {
             <a
               href={PHONE_HREF}
               data-contact-location="chatgpt_simple_thank_you"
-              data-contact-service="interior"
+              data-contact-service={service}
               className="inline-flex min-h-[52px] items-center justify-center gap-2 rounded-lg bg-secondary px-6 text-base font-bold text-secondary-foreground hover:bg-secondary/90"
             >
               <Phone className="h-5 w-5" aria-hidden="true" />
@@ -239,9 +252,9 @@ export function SimpleFunnel() {
             </div>
 
             <fieldset className="flex flex-col gap-2">
-              <legend className="mb-1 text-[15px] font-semibold text-foreground">What would you like painted?</legend>
+              <legend className="mb-1 text-[15px] font-semibold text-foreground">{choiceQuestion}</legend>
               <div className="grid grid-cols-2 gap-2">
-                {SERVICES.map((s) => {
+                {choices.map((s) => {
                   const selected = services.includes(s.value)
                   return (
                     <button
@@ -289,23 +302,17 @@ export function SimpleFunnel() {
         )}
 
         <ul className="flex flex-col gap-2.5 text-sm text-midnight">
-          <li className="flex items-center gap-2.5">
-            <ShieldCheck className="h-5 w-5 flex-none text-gold-deep" aria-hidden="true" />
-            {BUSINESS.insurance.badge}
-          </li>
-          <li className="flex items-center gap-2.5">
-            <Sparkles className="h-5 w-5 flex-none text-gold-deep" aria-hidden="true" />
-            {BUSINESS.trust.warrantyYears}-year written workmanship warranty on qualifying painting
-          </li>
-          <li className="flex items-center gap-2.5">
-            <BadgeCheck className="h-5 w-5 flex-none text-gold-deep" aria-hidden="true" />
-            {BUSINESS.trust.yearsInBusiness} years painting Houston homes
-          </li>
+          {trust.map((item) => (
+            <li key={item} className="flex items-center gap-2.5">
+              <ShieldCheck className="h-5 w-5 flex-none text-gold-deep" aria-hidden="true" />
+              {item}
+            </li>
+          ))}
         </ul>
 
         <Image
-          src="/images/interior-after-1.jpg"
-          alt="Memorial living room with fresh warm-white walls after interior repainting"
+          src={image.src}
+          alt={image.alt}
           width={900}
           height={600}
           sizes="(min-width: 640px) 576px, 100vw"
