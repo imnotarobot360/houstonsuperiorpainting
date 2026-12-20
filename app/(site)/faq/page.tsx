@@ -84,9 +84,14 @@ const GROUPS: Group[] = [
         q: "Is a low painting quote a red flag?",
         a: "Usually. Below $1.50/sq ft for an exterior or $2.50/sq ft for an interior typically means one coat, no primer, or no insurance.",
       },
+      {
+        q: "Is it better to paint or replace kitchen cabinets?",
+        a: "Paint them when the cabinet boxes are solid and the layout works. Replace them only if the boxes are water-damaged or delaminating, or you need a different layout.",
+      },
     ],
     related: [
       { label: "Houston painting cost guide", href: "/houston-painting-cost-guide" },
+      { label: "Paint or replace your cabinets?", href: "/paint-or-replace-cabinets" },
       { label: "Interior painting cost in Houston", href: "/interior-painting-cost-houston" },
       { label: "Exterior house painting cost guide", href: "/exterior-house-painting-houston-cost-guide" },
       { label: "Cost to paint kitchen cabinets in Houston", href: "/blog/cost-to-paint-kitchen-cabinets-houston-tx" },
@@ -144,6 +149,14 @@ const GROUPS: Group[] = [
         a: "Two full coats, sprayed and back-rolled on exteriors, cut and rolled on interiors.",
       },
       {
+        q: "Will painted cabinets chip?",
+        a: "Not when they are finished the right way. Wall paint brushed onto cabinets chips. We remove the doors, degrease, sand, apply a bonding primer and spray a cabinet-grade enamel. Any new finish needs gentle use while it cures.",
+      },
+      {
+        q: "Can you repair drywall cracks before painting?",
+        a: "Yes. We repair cracks, holes and water damage, match the texture, then prime and paint. A crack caused by foundation movement can come back if the movement continues.",
+      },
+      {
         q: "Do you work with HOAs?",
         a: "Yes. We pull the approved color list and submit the ARC form for Katy, Cypress, Sugar Land, and Woodlands communities.",
       },
@@ -170,6 +183,14 @@ const GROUPS: Group[] = [
       {
         q: "Can you paint in Houston humidity?",
         a: "Within limits. We don't paint when humidity is above 85% or surfaces are above 90°F. Paint applied over damp or chalky surfaces peels within two years.",
+      },
+      {
+        q: "Why is my exterior paint peeling after only two or three years?",
+        a: "It is almost always a preparation or moisture problem, not the paint. The common causes in Houston are paint applied over chalky or mildewed siding, bare wood that was never primed, failed caulk that lets water in behind the paint, and painting over a damp surface. Repainting without fixing the cause gives the same result.",
+      },
+      {
+        q: "Does fiber cement siding need repainting as often as wood?",
+        a: "Usually not. Fiber cement, including James Hardie siding, does not swell or rot, so paint holds longer on it than on wood. The caulked joints and the wood trim around it wear out first, so check those before the siding itself.",
       },
       {
         q: "How often should I repaint my house in Houston?",
@@ -228,6 +249,10 @@ const GROUPS: Group[] = [
       {
         q: "How do I get a painting estimate?",
         a: `Call ${BUSINESS.phone} or request an estimate online. After an on-site walkthrough you get a written scope listing square footage, product, and coat count.`,
+      },
+      {
+        q: "What should a painting estimate include?",
+        a: "The surfaces to be painted, the prep steps, any repairs, the paint line by name and the number of coats. It should also state the total price, the deposit, the payment schedule and the warranty terms. Ask for proof of insurance with it.",
       },
       {
         q: "Do you offer financing?",
