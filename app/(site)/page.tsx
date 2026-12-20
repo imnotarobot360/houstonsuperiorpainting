@@ -42,7 +42,7 @@ const homeFaqs = [
   },
   {
     q: "How long does exterior paint last in Houston's climate?",
-    a: "Plan to repaint a Houston exterior every 5 to 7 years, and interiors every 7 to 10. Proper preparation and premium coatings are what get you to the long end of that range in Houston's humid subtropical climate. We use Sherwin-Williams Duration and Emerald, formulated for maximum durability against Houston's high humidity, intense UV exposure, and sudden temperature changes. Our 5-year warranty covers any workmanship issues.",
+    a: `Plan to repaint a Houston exterior every 5 to 7 years, and interiors every 7 to 10. Proper preparation and premium coatings are what get you to the long end of that range in Houston's humid subtropical climate. We use Sherwin-Williams Duration and Emerald, formulated for maximum durability against Houston's high humidity, intense UV exposure, and sudden temperature changes. ${BUSINESS.warranty.summary}`,
   },
   {
     q: "Do you offer free estimates in Katy, Cypress, and Sugar Land?",
@@ -62,7 +62,7 @@ const homeFaqs = [
   },
   {
     q: "What paint brands do you use?",
-    a: "We exclusively use premium paints from Sherwin-Williams and Benjamin Moore. For interiors, we use Benjamin Moore Aura or Regal Select. For exteriors in Houston's climate, we use Sherwin-Williams Duration or Emerald. For cabinets, we use Benjamin Moore Command or Sherwin-Williams Emerald Urethane Trim Enamel, with Renner wood coatings on qualifying cabinet systems.",
+    a: "We use premium paints from Sherwin-Williams, Benjamin Moore and Farrow & Ball. For interiors, we use Benjamin Moore Aura or Regal Select. For exteriors in Houston's climate, we use Sherwin-Williams Duration or Emerald. For cabinets, we use Benjamin Moore Command or Sherwin-Williams Emerald Urethane Trim Enamel, with Renner wood coatings on qualifying cabinet systems.",
   },
   {
     q: "Do I need to move furniture before you paint?",
