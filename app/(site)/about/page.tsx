@@ -232,7 +232,7 @@ export default function AboutPage() {
                 {publicAddressLine(office) && (
                   <p className="flex items-start gap-2 text-foreground/85">
                     <MapPin className="h-5 w-5 mt-0.5 flex-shrink-0 text-primary" aria-hidden />
-                    <span>Headquarters: {publicAddressLine(office)}</span>
+                    <span>{"isHeadquarters" in office && office.isHeadquarters ? "Headquarters" : "Office"}: {publicAddressLine(office)}</span>
                   </p>
                 )}
                 <p className="mt-1 text-sm text-muted-foreground">

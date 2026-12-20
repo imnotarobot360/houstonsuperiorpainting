@@ -134,7 +134,7 @@ export default function ServiceAreasPage() {
                       rel="noopener noreferrer"
                       className="hover:underline"
                     >
-                      {publicAddressLine(office) ? `Headquarters: ${publicAddressLine(office)}` : `${servingLine(office)} (Google Business Profile)`}
+                      {publicAddressLine(office) ? `${"isHeadquarters" in office && office.isHeadquarters ? "Headquarters" : "Office"}: ${publicAddressLine(office)}` : `${servingLine(office)} (Google Business Profile)`}
                     </a>
                   </p>
                   <p className="mt-2 flex items-center gap-2 text-foreground">
